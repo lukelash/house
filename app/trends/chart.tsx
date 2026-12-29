@@ -30,10 +30,10 @@ export default function Chart({ months, series }: { months: string[]; series: Se
       </div>
       <p className="muted tip">{month(months[shown])} · {series.map(s => `${s.name} ${usd(s.values[shown])}`).join(" · ")}</p>
       <div ref={box}>
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Line chart of typical Chicago home value by home type" onPointerMove={move} onPointerDown={move} onPointerLeave={() => setHover(null)}>
+        <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Line chart of typical Chicago home value by home type" onPointerMove={move} onPointerDown={move} onPointerLeave={() => setHover(null)}>
           {Array.from({ length: max / 1e5 + 1 }, (_, i) => i * 1e5).map(v => (
             <g key={v}>
-              <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="var(--line)" />
+              <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="var(--border)" />
               <text x={L - 6} y={y(v) + 4} textAnchor="end">{"$" + v / 1000 + "k"}</text>
             </g>
           ))}
@@ -42,7 +42,7 @@ export default function Chart({ months, series }: { months: string[]; series: Se
             <path key={s.name} fill="none" stroke={`var(--s${k + 1})`} strokeWidth={2}
               d={s.values.map((v, i) => v == null ? "" : `${i && s.values[i - 1] != null ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("")} />
           ))}
-          {hover != null && <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} stroke="var(--muted)" />}
+          {hover != null && <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} stroke="var(--muted-foreground)" />}
         </svg>
       </div>
     </>

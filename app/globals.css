@@ -1,18 +1,64 @@
-:root { color-scheme: light dark; --bg:#fcfcfb; --ink:#0b0b0b; --muted:#62615c; --line:#e4e3df; --s1:#2a78d6; --s2:#1baf7a; --s3:#eda100; }
-@media (prefers-color-scheme: dark) { :root { --bg:#1a1a19; --ink:#fff; --muted:#c3c2b7; --line:#383835; --s1:#3987e5; --s2:#199e70; --s3:#c98500; } }
-body { font:1rem/1.5 system-ui,sans-serif; background:var(--bg); color:var(--ink); max-width:60rem; margin:0 auto; padding:1.5rem 1.25rem 4rem; }
-nav { display:flex; gap:1.25rem; border-bottom:1px solid var(--line); padding-bottom:.75rem; }
-a { color:var(--s1); } nav a[aria-current] { color:var(--ink); font-weight:600; text-decoration:none; }
-h1 { line-height:1.2; } h2 { margin-top:2.5rem; font-size:1.2rem; }
-.muted { color:var(--muted); font-size:.9rem; }
-.empty { border:1px dashed var(--line); border-radius:8px; padding:4rem 1rem; text-align:center; color:var(--muted); }
-.tiles { display:flex; flex-wrap:wrap; gap:2.5rem; } .tiles b { display:block; font-size:1.8rem; }
-.legend { display:flex; flex-wrap:wrap; gap:1.25rem; } .legend i { display:inline-block; width:14px; height:3px; margin-right:6px; vertical-align:middle; }
-svg { width:100%; height:auto; display:block; touch-action:pan-y; } svg text { fill:var(--muted); font-size:12px; }
-.tip { min-height:1.5rem; font-variant-numeric:tabular-nums; }
-.scroll { max-height:28rem; overflow:auto; }
-table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
-th,td { padding:.35rem .5rem; border-bottom:1px solid var(--line); text-align:right; }
-th:first-child,td:first-child { text-align:left; } th { position:sticky; top:0; background:var(--bg); }
-th button { all:unset; cursor:pointer; } th button:focus-visible { outline:2px solid var(--s1); }
-select { font:inherit; }
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+:root {
+  color-scheme: light dark;
+  --background: #fcfcfb; --foreground: #0b0b0b;
+  --card: #fff; --card-foreground: #0b0b0b; --popover: #fff; --popover-foreground: #0b0b0b;
+  --primary: #171717; --primary-foreground: #fafafa; --secondary: #f2f2ef; --secondary-foreground: #171717;
+  --muted: #f2f2ef; --muted-foreground: #62615c; --accent: #f2f2ef; --accent-foreground: #171717;
+  --destructive: #c4262e; --border: #e4e3df; --input: #e4e3df; --ring: #8a8984; --radius: 0.625rem;
+  --s1: #2a78d6; --s2: #1baf7a; --s3: #eda100;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #1a1a19; --foreground: #fff;
+    --card: #232322; --card-foreground: #fff; --popover: #232322; --popover-foreground: #fff;
+    --primary: #eaeae7; --primary-foreground: #171717; --secondary: #2c2c2a; --secondary-foreground: #fff;
+    --muted: #2c2c2a; --muted-foreground: #c3c2b7; --accent: #2c2c2a; --accent-foreground: #fff;
+    --destructive: #ff6b6b; --border: #383835; --input: #4a4a46; --ring: #8a8984;
+    --s1: #3987e5; --s2: #199e70; --s3: #c98500;
+  }
+}
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --color-background: var(--background); --color-foreground: var(--foreground);
+  --color-card: var(--card); --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover); --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary); --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary); --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted); --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent); --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive); --color-border: var(--border); --color-input: var(--input); --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6); --radius-md: calc(var(--radius) * 0.8); --radius-lg: var(--radius); --radius-xl: calc(var(--radius) * 1.4);
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  body { @apply bg-background text-foreground mx-auto max-w-5xl px-5 pt-6 pb-16; }
+  nav { @apply flex gap-2 border-b pb-3; }
+  h1 { @apply mt-6 mb-3 text-3xl leading-tight font-bold; }
+  h2 { @apply mt-10 mb-3 text-xl font-semibold; }
+}
+
+@layer components {
+  .muted { @apply text-sm text-muted-foreground; }
+  .empty { @apply rounded-lg border border-dashed px-4 py-16 text-center text-muted-foreground; }
+  .tiles { @apply my-4 flex flex-wrap gap-10; }
+  .tiles b { @apply block text-3xl; }
+  .legend { @apply flex flex-wrap gap-5; }
+  .legend i { @apply mr-1.5 inline-block h-[3px] w-3.5 align-middle; }
+  .tip { @apply min-h-6 tabular-nums; }
+  svg.chart { @apply block h-auto w-full touch-pan-y; }
+  svg.chart text { fill: var(--muted-foreground); font-size: 12px; }
+  /* The table's own wrapper must not scroll, or the header cannot stick. */
+  .scroll { @apply max-h-112 overflow-auto tabular-nums; }
+  .scroll [data-slot="table-container"] { @apply overflow-visible; }
+}
+
+/* Unlayered so these win over the utilities inside the shadcn table. */
+.scroll th { position: sticky; top: 0; background: var(--background); text-align: right; }
+.scroll td { text-align: right; }
+.scroll :is(th, td):first-child { text-align: left; }

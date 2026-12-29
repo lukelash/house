@@ -3,6 +3,7 @@ import data from "../../data/chicago.json";
 import Areas from "./areas";
 import Chart from "./chart";
 import { fmtPct, month, pct, usd } from "./format";
+import Years from "./years";
 
 export const metadata: Metadata = { title: "Chicago home value trends" };
 
@@ -21,22 +22,10 @@ export default function Trends() {
       </div>
       <h2>Typical value since {months[0].slice(0, 4)}, by home type</h2>
       <Chart months={months} series={series} />
-      <details>
-        <summary>Yearly values as a table</summary>
-        <div className="scroll">
-          <table>
-            <thead><tr><th>Month</th>{series.map(s => <th key={s.name}>{s.name}</th>)}</tr></thead>
-            <tbody>
-              {months.map((m, i) => (i === last || m.endsWith("-12")) && (
-                <tr key={m}><td>{month(m)}</td>{series.map(s => <td key={s.name}>{usd(s.values[i])}</td>)}</tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
+      <Years months={months} series={series} />
       <h2>By area</h2>
       <Areas neighborhoods={neighborhoods} zips={zips} />
-      <p className="muted">Source: <a href="https://www.zillow.com/research/data/">Zillow Research</a>. Changes are not adjusted for inflation.</p>
+      <p className="muted">Source: <a className="underline" href="https://www.zillow.com/research/data/">Zillow Research</a>. Changes are not adjusted for inflation.</p>
     </>
   );
 }

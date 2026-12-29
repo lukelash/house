@@ -4,7 +4,7 @@ Examining house prices in the Chicago area.
 
 Site: https://lukelash.github.io/house/
 
-A Next.js app, exported as static files and deployed to GitHub Pages by `.github/workflows/deploy.yml` on each push to `main`.
+A Next.js app with shadcn/ui controls (`components/ui`), exported as static files and deployed to GitHub Pages by `.github/workflows/deploy.yml` on each push to `main`.
 
 Local development: `npm install`, then `npm run dev` and open http://localhost:3000/house/.
 

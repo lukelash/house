@@ -1,9 +1,14 @@
 "use client";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fmtPct, pct, usd, type Area } from "./format";
 
+const groups = [{ value: "neighborhoods", label: "Neighborhood" }, { value: "zips", label: "ZIP code" }];
+
 export default function Areas({ neighborhoods, zips }: { neighborhoods: Area[]; zips: Area[] }) {
-  const [group, setGroup] = useState<"neighborhoods" | "zips">("neighborhoods");
+  const [group, setGroup] = useState("neighborhoods");
   const [[sort, dir], setSort] = useState([1, -1]);
   const rows = (group === "zips" ? zips : neighborhoods)
     .map(a => [a.name, a.now, pct(a.now, a.y1), pct(a.now, a.y5), pct(a.now, a.y10)] as const)
@@ -17,30 +22,29 @@ export default function Areas({ neighborhoods, zips }: { neighborhoods: Area[]; 
 
   return (
     <>
-      <p>
-        <label>Group by{" "}
-          <select value={group} onChange={e => setGroup(e.target.value as typeof group)}>
-            <option value="neighborhoods">Neighborhood</option>
-            <option value="zips">ZIP code</option>
-          </select>
-        </label>{" "}
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <span id="group-label">Group by</span>
+        <Select items={groups} value={group} onValueChange={v => v && setGroup(v)}>
+          <SelectTrigger aria-labelledby="group-label" className="w-40"><SelectValue /></SelectTrigger>
+          <SelectContent>{groups.map(g => <SelectItem key={g.value} value={g.value}>{g.label}</SelectItem>)}</SelectContent>
+        </Select>
         <span className="muted">Select a column heading to sort.</span>
-      </p>
+      </div>
       <div className="scroll">
-        <table>
-          <thead>
-            <tr>{headings.map((h, i) => (
-              <th key={i} aria-sort={i === sort ? (dir > 0 ? "ascending" : "descending") : undefined}>
-                <button onClick={() => setSort([i, i === sort ? -dir : i ? -1 : 1])}>{h}{i === sort ? (dir > 0 ? " ▲" : " ▼") : ""}</button>
-              </th>
-            ))}</tr>
-          </thead>
-          <tbody>
+        <Table>
+          <TableHeader>
+            <TableRow>{headings.map((h, i) => (
+              <TableHead key={i} aria-sort={i === sort ? (dir > 0 ? "ascending" : "descending") : undefined}>
+                <Button variant="ghost" size="sm" onClick={() => setSort([i, i === sort ? -dir : i ? -1 : 1])}>{h}{i === sort ? (dir > 0 ? " ▲" : " ▼") : ""}</Button>
+              </TableHead>
+            ))}</TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map(([name, now, ...changes]) => (
-              <tr key={name}><td>{name}</td><td>{usd(now)}</td>{changes.map((c, i) => <td key={i}>{fmtPct(c)}</td>)}</tr>
+              <TableRow key={name}><TableCell>{name}</TableCell><TableCell>{usd(now)}</TableCell>{changes.map((c, i) => <TableCell key={i}>{fmtPct(c)}</TableCell>)}</TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </>
   );
