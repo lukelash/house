@@ -4,4 +4,13 @@ Examining house prices in the Chicago area.
 
 Site: https://lukelash.github.io/house/
 
-The site is static and served by GitHub Pages from the root of `main`. Pushing to `main` publishes it.
+A Next.js app, exported as static files and deployed to GitHub Pages by `.github/workflows/deploy.yml` on each push to `main`.
+
+Local development: `npm install`, then `npm run dev` and open http://localhost:3000/house/.
+
+## Pages
+
+- `/` (`app/page.tsx`): properties matching the search parameters (empty until they are set).
+- `/trends/` (`app/trends/`): home value trends for the city of Chicago.
+
+To refresh the data: `python -I scripts/build_data.py <folder outside the repo>` (use an empty folder to get new files).
