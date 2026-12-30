@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { schedule, monthlyPayment, type Payment } from "@/lib/amortization";
+import { schedule, monthlyPayment, monthlyCosts, type Payment } from "@/lib/amortization";
 import { month } from "../trends/format";
 
 const money = (cents: number) => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
@@ -65,11 +65,9 @@ export default function Calculator() {
     const rows = schedule({ ...loan, extraMonthly: cents(f.extra), lump: cents(f.lump), lumpAt });
     const total = (list: Payment[], key: "interest" | "principal" | "extra") => list.reduce((sum, p) => sum + p[key], 0);
     const payment = monthlyPayment(principal, rate, months);
-    const tax = Math.round(cents(taxText) / 12), insurance = Math.round(cents(f.insurance) / 12), hoa = cents(f.hoa), pmi = cents(f.pmi);
-    // PMI normally ends once the scheduled balance reaches 78% of the home's original value.
-    const needsPmi = pmi > 0 && principal > price * 0.78;
+    const hoa = cents(f.hoa), pmi = cents(f.pmi);
+    const { tax, insurance, needsPmi, total: monthly } = monthlyCosts({ price, principal, payment, taxYearly: cents(taxText), insuranceYearly: cents(f.insurance), hoa, pmi });
     const pmiEnds = needsPmi ? base.find(p => p.balance <= price * 0.78)?.n : undefined;
-    const monthly = payment + tax + insurance + hoa + (needsPmi ? pmi : 0);
     const saved = total(base, "interest") - total(rows, "interest");
     const cut = base.length - rows.length;
     const date = (n: number) => fromIndex(index(f.first) + n - 1);
@@ -100,7 +98,7 @@ export default function Calculator() {
         <p className="muted">
           Other costs per month: property tax {money(tax)}, insurance {money(insurance)}, HOA {money(hoa)}, PMI {money(needsPmi ? pmi : 0)}.
           {pmiEnds && ` PMI ends after ${month(date(pmiEnds))}, based on the schedule without extra payments.`}
-          {pmi > 0 && !needsPmi && " PMI is left out because the loan is at or below 78% of the price."}
+          {pmi > 0 && !needsPmi && " PMI is left out because the down payment is at least 20%."}
         </p>
         {(cents(f.extra) > 0 || cents(f.lump) > 0) && (
           <p><strong>Extra payments save {money(saved)} in interest and pay the loan off {cut} {cut === 1 ? "month" : "months"} sooner.</strong></p>
