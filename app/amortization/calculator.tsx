@@ -12,7 +12,7 @@ const money = (cents: number) => (cents / 100).toLocaleString("en-US", { style: 
 const UNITS = [{ value: "percent", label: "%" }, { value: "dollars", label: "$" }];
 // Rough Chicago estimates: property tax as a share of the price, and a yearly insurance premium.
 const TAX_RATE = 0.018;
-const START = { price: "350000", down: "20", unit: "percent", rate: "6.5", years: "30", first: "", tax: null as string | null, insurance: "2200", hoa: "", pmi: "", extra: "", lump: "", lumpMonth: "" };
+const START = { price: "350000", down: "20", unit: "percent", rate: "6.5", years: "30", first: "", tax: null as string | null, insurance: "2200", hoa: "", pmi: "", extra: "", lump: "", lumpMonth: "", income: "" };
 type Form = typeof START;
 
 // "2027-02" <-> a count of months, so dates can be added and subtracted.
@@ -49,7 +49,7 @@ export default function Calculator() {
   const lumpAt = isMonth(f.lumpMonth) && isMonth(f.first) ? index(f.lumpMonth) - index(f.first) + 1 : 1;
 
   const error =
-    [f.price, f.down, f.rate, f.years, taxText, f.insurance, f.hoa, f.pmi, f.extra, f.lump].some(v => !(num(v) >= 0)) ? "Amounts cannot be negative."
+    [f.price, f.down, f.rate, f.years, taxText, f.insurance, f.hoa, f.pmi, f.extra, f.lump, f.income].some(v => !(num(v) >= 0)) ? "Amounts cannot be negative."
     : price <= 0 || price > 1e11 ? "Enter a home price."
     : principal <= 0 ? "The down payment must be less than the home price."
     : !f.rate || rate > 30 ? "Enter an interest rate from 0 to 30%."
@@ -85,9 +85,14 @@ export default function Calculator() {
 
     results = (
       <>
-        <div className="tiles">
+        <div className="tiles grid grid-cols-1 min-[460px]:grid-cols-2 sm:grid-cols-3">
           <div><span className="muted">Principal and interest</span><b>{money(payment)}</b><span className="muted">per month</span></div>
           <div><span className="muted">With other costs</span><b>{money(monthly)}</b><span className="muted">per month</span></div>
+          <div>
+            <span className="muted">Share of gross income</span>
+            <b>{num(f.income) > 0 ? `${((monthly / cents(f.income)) * 100).toFixed(1)}%` : "–"}</b>
+            <span className="muted">{num(f.income) > 0 ? "guideline: 28% or less" : "enter your income above"}</span>
+          </div>
           <div><span className="muted">Loan amount</span><b>{money(principal)}</b></div>
           <div><span className="muted">Total interest</span><b>{money(total(rows, "interest"))}</b></div>
           <div><span className="muted">Paid off</span><b>{month(date(rows.length))}</b><span className="muted">{rows.length} payments</span></div>
@@ -161,7 +166,11 @@ export default function Calculator() {
           {field("insurance", "Homeowners insurance ($ per year)")}
           {field("hoa", "HOA fee ($ per month)")}
           {field("pmi", "PMI ($ per month)")}
-          <p className="muted col-span-full">Property tax starts at {TAX_RATE * 100}% of the price and insurance at $2,200, based on published Chicago estimates from 2026. Replace them with the property&apos;s real figures if you have them.</p>
+          <p className="muted col-span-full">Property tax starts at {(TAX_RATE * 100).toFixed(1)}% of the price and insurance at $2,200, based on published Chicago estimates from 2026. Replace them with the property&apos;s real figures if you have them.</p>
+        </fieldset>
+        <fieldset className="fields">
+          <legend>Income (optional)</legend>
+          {field("income", "Gross monthly income ($, before tax)")}
         </fieldset>
         <fieldset className="fields">
           <legend>Extra payments (optional)</legend>
