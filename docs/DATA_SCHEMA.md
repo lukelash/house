@@ -363,6 +363,108 @@ The database is `house.duckdb`, kept on the owner's computer in `../house-data`,
 | `zhvi` | Typical home value | city, metro, neighborhood, zip | 2000-03 | 2026-11 |
 | `zori` | Typical rent | city, metro, zip | 2015-01 | 2026-11 |
 
+## `redfin`
+
+Redfin Data Center market figures, one row per area and period, from January 2012. Source files: `redfin_data_center/housing_market/monthly/all_{metros,cities,neighborhoods,zips}.csv`.
+
+- `metro` rows are monthly, in two versions (`seasonally_adjusted`). The `_nsa` price columns are empty in the adjusted rows.
+- `city`, `neighborhood` and `zip` rows are rolling 3-month figures, one starting each month: `period_begin` to `period_end`.
+- `city` is Chicago only. `zip` is limited to ZIP codes that have Chicago parcels, some of which extend into suburbs.
+- `neighborhood` covers the whole Chicago metro area, because Redfin does not give the city. `chicago_name_match` is true when the name matches a Zillow Chicago neighborhood or a county community area. It is approximate: a suburb can share a name, and many Chicago neighborhoods may not match.
+- `_mom` and `_yoy` columns are changes from a month and a year earlier. `_pct` is percent, `_ppts` percentage points.
+- Join ZIP rows to `matched_sales` on `region_name = left(zip, 5)` and the month.
+
+| Column | Type |
+|---|---|
+| `last_updated` | DATE |
+| `frequency` | VARCHAR |
+| `period_begin` | DATE |
+| `period_end` | DATE |
+| `region_id` | VARCHAR |
+| `area_level` | VARCHAR |
+| `region_name` | VARCHAR |
+| `seasonally_adjusted` | BOOLEAN |
+| `homes_sold` | DOUBLE |
+| `homes_sold_mom_pct` | DOUBLE |
+| `homes_sold_yoy_pct` | DOUBLE |
+| `median_sale_price_nsa_usd` | DOUBLE |
+| `median_sale_price_nsa_mom_pct` | DOUBLE |
+| `median_sale_price_nsa_yoy_pct` | DOUBLE |
+| `median_days_on_market_days` | DOUBLE |
+| `median_days_on_market_mom_days` | DOUBLE |
+| `median_days_on_market_yoy_days` | DOUBLE |
+| `average_sale_to_list_ratio_pct` | DOUBLE |
+| `average_sale_to_list_ratio_mom_ppts` | DOUBLE |
+| `average_sale_to_list_ratio_yoy_ppts` | DOUBLE |
+| `share_sold_above_original_list_pct` | DOUBLE |
+| `share_sold_above_original_list_mom_ppts` | DOUBLE |
+| `share_sold_above_original_list_yoy_ppts` | DOUBLE |
+| `new_listings` | DOUBLE |
+| `new_listings_mom_pct` | DOUBLE |
+| `new_listings_yoy_pct` | DOUBLE |
+| `active_listings` | DOUBLE |
+| `active_listings_mom_pct` | DOUBLE |
+| `active_listings_yoy_pct` | DOUBLE |
+| `inventory` | DOUBLE |
+| `inventory_mom_pct` | DOUBLE |
+| `inventory_yoy_pct` | DOUBLE |
+| `pending_sales` | DOUBLE |
+| `pending_sales_mom_pct` | DOUBLE |
+| `pending_sales_yoy_pct` | DOUBLE |
+| `median_new_listing_price_usd` | DOUBLE |
+| `median_new_listing_price_mom_pct` | DOUBLE |
+| `median_new_listing_price_yoy_pct` | DOUBLE |
+| `median_new_listing_price_per_sq_ft_usd` | DOUBLE |
+| `median_new_listing_price_per_sq_ft_mom_pct` | DOUBLE |
+| `median_new_listing_price_per_sq_ft_yoy_pct` | DOUBLE |
+| `median_sale_price_per_sq_ft_usd` | DOUBLE |
+| `median_sale_price_per_sq_ft_mom_pct` | DOUBLE |
+| `median_sale_price_per_sq_ft_yoy_pct` | DOUBLE |
+| `months_of_supply` | DOUBLE |
+| `months_of_supply_mom_months` | DOUBLE |
+| `months_of_supply_yoy_months` | DOUBLE |
+| `percent_off_market_in_two_weeks_pct` | DOUBLE |
+| `percent_off_market_in_two_weeks_mom_ppts` | DOUBLE |
+| `percent_off_market_in_two_weeks_yoy_ppts` | DOUBLE |
+| `average_sale_to_original_list_ratio_pct` | DOUBLE |
+| `average_sale_to_original_list_ratio_mom_ppts` | DOUBLE |
+| `average_sale_to_original_list_ratio_yoy_ppts` | DOUBLE |
+| `share_sold_above_list_pct` | DOUBLE |
+| `share_sold_above_list_mom_ppts` | DOUBLE |
+| `share_sold_above_list_yoy_ppts` | DOUBLE |
+| `share_sold_below_list_pct` | DOUBLE |
+| `share_sold_below_list_mom_ppts` | DOUBLE |
+| `share_sold_below_list_yoy_ppts` | DOUBLE |
+| `share_sold_below_original_list_pct` | DOUBLE |
+| `share_sold_below_original_list_mom_ppts` | DOUBLE |
+| `share_sold_below_original_list_yoy_ppts` | DOUBLE |
+| `share_sold_at_list_pct` | DOUBLE |
+| `share_sold_at_list_mom_ppts` | DOUBLE |
+| `share_sold_at_list_yoy_ppts` | DOUBLE |
+| `share_sold_at_original_list_pct` | DOUBLE |
+| `share_sold_at_original_list_mom_ppts` | DOUBLE |
+| `share_sold_at_original_list_yoy_ppts` | DOUBLE |
+| `age_of_inventory_days` | DOUBLE |
+| `age_of_inventory_mom_days` | DOUBLE |
+| `age_of_inventory_yoy_days` | DOUBLE |
+| `inventory_over_60_days` | DOUBLE |
+| `inventory_over_60_days_mom_pct` | DOUBLE |
+| `inventory_over_60_days_yoy_pct` | DOUBLE |
+| `percent_inventory_over_60_days_pct` | DOUBLE |
+| `percent_inventory_over_60_days_mom_ppts` | DOUBLE |
+| `percent_inventory_over_60_days_yoy_ppts` | DOUBLE |
+| `off_market_in_one_week` | DOUBLE |
+| `off_market_in_one_week_mom_pct` | DOUBLE |
+| `off_market_in_one_week_yoy_pct` | DOUBLE |
+| `percent_off_market_in_one_week_pct` | DOUBLE |
+| `percent_off_market_in_one_week_mom_ppts` | DOUBLE |
+| `percent_off_market_in_one_week_yoy_ppts` | DOUBLE |
+| `off_market_in_two_weeks` | DOUBLE |
+| `off_market_in_two_weeks_mom_pct` | DOUBLE |
+| `off_market_in_two_weeks_yoy_pct` | DOUBLE |
+| `metro` | VARCHAR |
+| `chicago_name_match` | BOOLEAN |
+
 ## Website data: `data/chicago.json`
 
 Built separately by `scripts/build_data.py` from Zillow home value files. The monthly pull does not change it.

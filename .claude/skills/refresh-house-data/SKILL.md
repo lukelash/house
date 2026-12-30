@@ -1,6 +1,6 @@
 ---
 name: refresh-house-data
-description: Refresh the local Chicago housing database (county sales, Assessor and Zillow data) or check the last pull. Use when asked to update, download, refresh or verify the house data.
+description: Refresh the local Chicago housing database (county sales, Assessor, Zillow and Redfin data) or check the last pull. Use when asked to update, download, refresh or verify the house data.
 ---
 
 # Refresh house data
@@ -16,13 +16,13 @@ From the repo root, in the background with no time limit:
 
     ~/projects/house-data/venv/Scripts/python.exe -I -u scripts/monthly_pull.py ~/projects/house-data
 
-The first run took over 20 minutes to download. Progress is in `house-data/logs/<date>.log`.
+Allow an hour or more: the county files take over 20 minutes and the national Redfin files are about 6.5 GB. Progress is in `house-data/logs/<date>.log`.
 If it fails, read the log and rerun the same day so finished files are reused.
 
 ## Verify
 - The log ends with `FINISHED`. The script has then checked every county file's row count.
 - Compare row counts with the previous log and flag any table that shrank.
-- Report match rates, latest sale date and latest Zillow month, plus new sales since the last pull.
+- Report match rates, latest sale date and latest Zillow and Redfin months, plus new sales since the last pull.
 
 ## Rules
 - Refreshes are laptop-only. Don't change the website, and never commit data files.

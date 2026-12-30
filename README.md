@@ -17,6 +17,6 @@ To refresh the data: `python -I scripts/build_data.py <folder outside the repo>`
 
 ## Local data
 
-`scripts/monthly_pull.py` downloads Chicago sales, Assessor and Zillow data into a DuckDB database outside this repo. It needs the `duckdb` Python package. See [docs/DATA_SCHEMA.md](docs/DATA_SCHEMA.md).
+`scripts/monthly_pull.py` downloads Chicago sales, Assessor, Zillow and Redfin data into a DuckDB database outside this repo. It needs the `duckdb` Python package. See [docs/DATA_SCHEMA.md](docs/DATA_SCHEMA.md).
 
     python -I scripts/monthly_pull.py <data folder outside the repo>

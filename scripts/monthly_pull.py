@@ -1,4 +1,4 @@
-"""Monthly full refresh of Chicago sales, Assessor and Zillow data into <data_dir>/house.duckdb.
+"""Monthly full refresh of Chicago sales, Assessor, Zillow and Redfin data into <data_dir>/house.duckdb.
 
 Usage: <data_dir>/venv/Scripts/python.exe -I scripts/monthly_pull.py <data_dir>
 Keep <data_dir> outside the repo. Everything is downloaded again each run, so revised,
@@ -37,6 +37,16 @@ ZILLOW_FILES = {
     "med_doz_pending": ("med_doz_pending_uc_sfrcondo_sm_month", ALL_GEOS),
     "median_sale_to_list": ("median_sale_to_list_uc_sfrcondo_sm_month", ALL_GEOS),
     "perc_listings_price_cut": ("perc_listings_price_cut_uc_sfrcondo_sm_month", ALL_GEOS),
+}
+
+# National files of several GB; only the Chicago rows are kept. Neighborhood rows name the metro, not the city.
+REDFIN = "https://redfin-public-data.s3.us-west-2.amazonaws.com/redfin_data_center/housing_market/monthly/all_"
+CHICAGO_METRO = "Chicago, IL metro area"
+REDFIN_FILES = {  # file: (column, value to keep)
+    "metros": ("REGION NAME", CHICAGO_METRO),
+    "cities": ("REGION NAME", "Chicago, IL"),
+    "neighborhoods": ("METRO", CHICAGO_METRO),
+    "zips": ("METRO", CHICAGO_METRO),
 }
 
 root = pathlib.Path(sys.argv[1])
@@ -121,6 +131,68 @@ def fetch_zillow(job):
             time.sleep(30 * attempt)
     return False
 
+def fetch_redfin(level):
+    name = f"redfin__{level}"
+    out, part = run / f"{name}.csv.gz", run / f"{name}.part"
+    if out.exists():
+        return True
+    column, value = REDFIN_FILES[level]
+    for attempt in range(1, 5):
+        try:
+            req = urllib.request.Request(REDFIN + level + ".csv", headers={"User-Agent": "house-data-loader"})
+            with urllib.request.urlopen(req, timeout=600) as r, gzip.open(part, "wt", encoding="utf-8", newline="") as f:
+                expected = int(r.headers["Content-Length"])
+                header = r.readline()
+                size, kept = len(header), 0
+                i = next(csv.reader([header.decode("utf-8")])).index(column)
+                f.write(header.decode("utf-8"))
+                for line in r:
+                    size += len(line)
+                    # Cheap test first: parsing every row of a national file is slow.
+                    if b"Chicago" in line:
+                        text = line.decode("utf-8")
+                        if next(csv.reader([text]))[i] == value:
+                            f.write(text)
+                            kept += 1
+            if size != expected:
+                raise ValueError(f"{size} bytes of {expected}")
+            if not kept:
+                raise ValueError("no Chicago rows")
+            part.replace(out)
+            log(f"ok {name}: {kept} rows")
+            return True
+        except Exception as e:
+            log(f"attempt {attempt} {name}: {e}")
+            time.sleep(30 * attempt)
+    return False
+
+def load_redfin(db):
+    """One wide table of all area levels; ZIPs are limited to those with Chicago parcels."""
+    files = [(run / f"redfin__{level}.csv.gz").as_posix() for level in REDFIN_FILES]
+    source = f"read_csv({files}, header=true, all_varchar=true, union_by_name=true)"
+    text = {"REGION ID": "region_id", "REGION NAME": "region_name", "METRO": "metro", "FREQUENCY": "frequency"}
+    columns = []
+    for (col, *_) in db.execute(f"DESCRIBE SELECT * FROM {source}").fetchall():
+        name = "_".join("".join(c if c.isalnum() else " " for c in col.lower().replace("%", "pct").replace("$", "usd")).split())
+        if col == "REGION TYPE":
+            columns.append(f'lower("{col}") AS area_level')
+        elif col in text:
+            columns.append(f'"{col}" AS {text[col]}')
+        elif col in ("LAST UPDATED", "PERIOD BEGIN", "PERIOD END"):
+            columns.append(f'try_cast("{col}" AS DATE) AS {name}')
+        elif col == "IS SEASONALLY ADJUSTED":
+            columns.append(f'try_cast("{col}" AS BOOLEAN) AS seasonally_adjusted')
+        else:
+            columns.append(f'try_cast("{col}" AS DOUBLE) AS "{name}"')
+    db.execute(f"""CREATE TABLE redfin AS WITH r AS (SELECT {", ".join(columns)} FROM {source}),
+        names AS (SELECT lower(region_name) AS n FROM zillow WHERE area_level = 'neighborhood'
+                  UNION SELECT lower(chicago_community_area_name) FROM parcel_universe)
+        SELECT *, CASE WHEN area_level = 'neighborhood' THEN lower(region_name) IN (SELECT n FROM names WHERE n IS NOT NULL) END AS chicago_name_match
+        FROM r WHERE area_level <> 'zip' OR region_name IN (SELECT left(zip_code, 5) FROM parcel_universe WHERE zip_code IS NOT NULL)""")
+    for row in db.execute("""SELECT area_level, count(*), count(DISTINCT region_id), count(DISTINCT region_id) FILTER (chicago_name_match),
+            min(period_begin), max(period_begin) FROM redfin GROUP BY 1 ORDER BY 1""").fetchall():
+        log("redfin %s: %d rows | %d areas | %d name-matched | %s to %s" % row)
+
 def load_zillow(db):
     """One long table of the Chicago rows: a row per metric, area and month."""
     db.execute("CREATE TABLE zillow (metric VARCHAR, area_level VARCHAR, region_id VARCHAR, region_name VARCHAR, month DATE, value DOUBLE)")
@@ -151,6 +223,7 @@ def build(db_path):
                    f"FROM read_csv('{files}', header=true, all_varchar=true, union_by_name=true, quote='\"', escape='\"')")
         log(f"loaded {table}: {db.execute(f'SELECT count(*) FROM {table}').fetchone()[0]} rows")
     load_zillow(db)
+    load_redfin(db)
     num = lambda c: f"try_cast({c} AS DOUBLE)"
     # One row per parcel and year, then the year closest to each sale's year.
     db.execute(f"""CREATE TEMP TABLE house_year AS SELECT pin, year, count(*) AS cards, min({num('char_yrblt')}) AS year_built,
@@ -207,6 +280,7 @@ log(f"downloading {len(jobs)} files")
 with ThreadPoolExecutor(6) as pool:
     results = list(pool.map(fetch, jobs))
     results += pool.map(fetch_zillow, [(m, g) for m, (_, geos) in ZILLOW_FILES.items() for g in geos])
+    results += pool.map(fetch_redfin, REDFIN_FILES)
 if not all(results):
     log(f"FAILED: {results.count(False)} files incomplete; database left unchanged")
     sys.exit(1)
