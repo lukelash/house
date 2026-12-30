@@ -64,3 +64,4 @@
 .scroll th { position: sticky; top: 0; background: var(--background); text-align: right; }
 .scroll td { text-align: right; }
 .scroll :is(th, td):first-child { text-align: left; }
+.striped tbody tr:nth-child(even) { background: var(--muted); }

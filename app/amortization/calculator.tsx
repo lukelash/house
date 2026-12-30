@@ -10,7 +10,9 @@ import { month } from "../trends/format";
 
 const money = (cents: number) => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
 const UNITS = [{ value: "percent", label: "%" }, { value: "dollars", label: "$" }];
-const START = { price: "350000", down: "20", unit: "percent", rate: "6.5", years: "30", first: "", tax: "", insurance: "", hoa: "", pmi: "", extra: "", lump: "", lumpMonth: "" };
+// Rough Chicago estimates: property tax as a share of the price, and a yearly insurance premium.
+const TAX_RATE = 0.018;
+const START = { price: "350000", down: "20", unit: "percent", rate: "6.5", years: "30", first: "", tax: null as string | null, insurance: "2200", hoa: "", pmi: "", extra: "", lump: "", lumpMonth: "" };
 type Form = typeof START;
 
 // "2027-02" <-> a count of months, so dates can be added and subtracted.
@@ -27,10 +29,13 @@ export default function Calculator() {
     setF(old => ({ ...old, first: old.first || fromIndex(now.getFullYear() * 12 + now.getMonth() + 1) }));
   }, []);
 
+  // Until a tax figure is typed, it follows the home price.
+  const taxText = f.tax ?? String(Math.round(Number(f.price || 0) * TAX_RATE));
+
   const field = (key: keyof Form, label: string, props: React.ComponentProps<typeof Input> = {}) => (
     <div className="grid gap-1.5">
       <Label htmlFor={key}>{label}</Label>
-      <Input id={key} type="number" min="0" step="any" inputMode="decimal" value={f[key]} onChange={e => setF({ ...f, [key]: e.target.value })} {...props} />
+      <Input id={key} type="number" min="0" step="any" inputMode="decimal" value={(key === "tax" ? taxText : f[key]) ?? ""} onChange={e => setF({ ...f, [key]: e.target.value })} {...props} />
     </div>
   );
 
@@ -44,7 +49,7 @@ export default function Calculator() {
   const lumpAt = isMonth(f.lumpMonth) && isMonth(f.first) ? index(f.lumpMonth) - index(f.first) + 1 : 1;
 
   const error =
-    [f.price, f.down, f.rate, f.years, f.tax, f.insurance, f.hoa, f.pmi, f.extra, f.lump].some(v => !(num(v) >= 0)) ? "Amounts cannot be negative."
+    [f.price, f.down, f.rate, f.years, taxText, f.insurance, f.hoa, f.pmi, f.extra, f.lump].some(v => !(num(v) >= 0)) ? "Amounts cannot be negative."
     : price <= 0 || price > 1e11 ? "Enter a home price."
     : principal <= 0 ? "The down payment must be less than the home price."
     : !f.rate || rate > 30 ? "Enter an interest rate from 0 to 30%."
@@ -60,7 +65,7 @@ export default function Calculator() {
     const rows = schedule({ ...loan, extraMonthly: cents(f.extra), lump: cents(f.lump), lumpAt });
     const total = (list: Payment[], key: "interest" | "principal" | "extra") => list.reduce((sum, p) => sum + p[key], 0);
     const payment = monthlyPayment(principal, rate, months);
-    const tax = Math.round(cents(f.tax) / 12), insurance = Math.round(cents(f.insurance) / 12), hoa = cents(f.hoa), pmi = cents(f.pmi);
+    const tax = Math.round(cents(taxText) / 12), insurance = Math.round(cents(f.insurance) / 12), hoa = cents(f.hoa), pmi = cents(f.pmi);
     // PMI normally ends once the scheduled balance reaches 78% of the home's original value.
     const needsPmi = pmi > 0 && principal > price * 0.78;
     const pmiEnds = needsPmi ? base.find(p => p.balance <= price * 0.78)?.n : undefined;
@@ -97,7 +102,7 @@ export default function Calculator() {
         )}
         <h2>Amortization table</h2>
         <p className="muted">Select a year to see its months.</p>
-        <div className="scroll mt-3">
+        <div className="scroll striped mt-3">
           <Table>
             <TableHeader><TableRow>{["Date", "Paid", "Principal", "Interest", "Extra", "Balance"].map(h => <TableHead key={h}>{h}</TableHead>)}</TableRow></TableHeader>
             <TableBody>
@@ -156,6 +161,7 @@ export default function Calculator() {
           {field("insurance", "Homeowners insurance ($ per year)")}
           {field("hoa", "HOA fee ($ per month)")}
           {field("pmi", "PMI ($ per month)")}
+          <p className="muted col-span-full">Property tax starts at {TAX_RATE * 100}% of the price and insurance at $2,200, based on published Chicago estimates from 2026. Replace them with the property&apos;s real figures if you have them.</p>
         </fieldset>
         <fieldset className="fields">
           <legend>Extra payments (optional)</legend>
