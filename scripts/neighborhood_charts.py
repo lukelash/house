@@ -1,9 +1,8 @@
 """Neighborhood median sale price and year-over-year change, drawn from all market sales.
 
 Usage: <data_dir>/venv/Scripts/python.exe -I scripts/wicker_park_chart.py <data_dir>
-Needs duckdb and matplotlib. Writes public/wicker-park.png and lincoln-park.png
-south-loop.png and west-loop.png for the Area trends page.
-Lincoln Park is the official community area. Wicker Park's and West Loop's boundaries are the City of Chicago's neighborhood file, downloaded on each run.
+Needs duckdb and matplotlib. Writes one image per neighborhood to public/ for the Area trends page.
+Lincoln Park is the official community area. Other boundaries are the City of Chicago's neighborhood file, downloaded on each run.
 """
 import collections, json, pathlib, statistics, sys, urllib.request
 import duckdb
@@ -82,3 +81,5 @@ draw("Lincoln Park", "lincoln-park.png", lambda lat, lon, community: community =
 # The city file has no South Loop outline: Near South Side, plus the Loop south of Ida B. Wells Drive.
 draw("South Loop", "south-loop.png", lambda lat, lon, community: community == "NEAR SOUTH SIDE"
      or (community == "LOOP" and lat is not None and lat < IDA_B_WELLS))
+for name in ("Logan Square", "Andersonville", "Edgewater", "Irving Park", "Avondale"):
+    draw(name, name.lower().replace(" ", "-") + ".png", lambda lat, lon, _, name=name: lat is not None and inside(name, lon, lat))
