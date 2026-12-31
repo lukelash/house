@@ -46,9 +46,12 @@ def draw(area, file, selected):
     median = {k: [statistics.median(prices[y, k]) if len(prices[y, k]) >= MIN_SALES else float("nan") for y in years] for k in ("all", "condo", "house")}
 
     fig, (top, bottom) = plt.subplots(2, 1, figsize=(10, 7.5), sharex=True, gridspec_kw={"height_ratios": [2.2, 1]}, facecolor="#fcfcfb")
+    # Push the two lower end labels apart when their lines finish close together.
+    close = abs(median["all"][-1] - median["condo"][-1]) < 0.06 * max(max(v) for v in median.values())
+    nudge = {"house": 0, "all": 6 if close else 0, "condo": -6 if close else 0}
     for key, name, color in (("house", "Houses", "#eda100"), ("all", "All homes", "#2a78d6"), ("condo", "Condos", "#1baf7a")):
         top.plot(years, median[key], color=color, lw=2, label=name)
-        top.annotate(f"{name} ${median[key][-1] / 1000:,.0f}K", (years[-1], median[key][-1]), xytext=(6, 0), textcoords="offset points", va="center", fontsize=9)
+        top.annotate(f"{name} ${median[key][-1] / 1000:,.0f}K", (years[-1], median[key][-1]), xytext=(6, nudge[key]), textcoords="offset points", va="center", fontsize=9)
     top.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"${v / 1000:,.0f}K"))
     top.set_ylim(0)
     top.legend(frameon=False, loc="upper left")
