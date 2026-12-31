@@ -1,7 +1,8 @@
 """Which Chicago areas' prices grew faster than the city's, over any window of 3+ years.
 
 Usage: <data_dir>/venv/Scripts/python.exe -I scripts/analyze_trends.py <data_dir>
-Needs duckdb and numpy. Writes <data_dir>/analysis/: report.html, index.csv, windows.csv.
+Needs duckdb and numpy. Writes <data_dir>/analysis/: report.html, index.csv, windows.csv,
+and data/area_trends.json in the repo for the site (area-level figures only).
 The method is described in the report itself (see METHOD below).
 """
 import collections, csv, datetime, html, json, math, pathlib, sys
@@ -307,6 +308,21 @@ METHOD = f"""
 <li><b>Not explained.</b> The report shows where prices grew faster, not why.</li>
 </ul>
 """
+
+# ---------- summary for the site: area-level figures and the method, no sales or parcels ----------
+site = pathlib.Path(__file__).resolve().parents[1] / "data" / "area_trends.json"
+trust = ("<h2>How far to trust the index</h2><p>Growth by ZIP over the four fixed periods (ending " + str(last_year - 1) +
+         "), compared with two other measures. Differences are in points a year.</p>" +
+         table(["Type", "Compared with", "ZIP-periods", "Correlation", "Median gap", "90th percentile gap"],
+               [[t, against, v[0], f"{v[1]:.2f}", f"{v[2]:.1f}", f"{v[3]:.1f}"] for (t, against), v in checks.items() if v]) +
+         "<h2>How much the filter choices matter</h2><p>Community-area results recomputed with other filters. "
+         "\"Still 2+ points\" is the share of flagged windows whose gap to the city stays at least 2 points in the same direction.</p>" +
+         table(["Change", "Type", "Flagged windows", "Still 2+ points", "Direction reversed", "Median shift, points"], sensitivity) +
+         "<h2>Records at each step</h2>" + table(["Step", "Records"], [[esc(a), f"{b:,}"] for a, b in funnel]))
+site.write_text(json.dumps({"latest": f"{latest:%B %d, %Y}", "years": years, "minWindow": MIN_WINDOW,
+    "city": {t: [round(100 * math.exp(v), 1) for v in city[t][0]] for t in TYPES},
+    "data": result, "notes": METHOD + trust}, separators=(",", ":")), encoding="utf-8")
+print("wrote", site, f"{site.stat().st_size >> 10} KB")
 
 payload = json.dumps({"years": years, "windows": windows, "data": result}, separators=(",", ":")).replace("</", "<\\/")
 page = """<!DOCTYPE html>

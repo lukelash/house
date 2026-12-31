@@ -7,7 +7,7 @@ export default function Nav() {
   const path = usePathname().replace(/\/$/, "");
   return (
     <nav>
-      {[["/", "Properties"], ["/trends/", "Chicago trends"], ["/amortization/", "Amortization"]].map(([href, label]) => {
+      {[["/", "Properties"], ["/trends/", "Chicago trends"], ["/areas/", "Area trends"], ["/amortization/", "Amortization"]].map(([href, label]) => {
         const current = path === href.replace(/\/$/, "");
         return (
           <Link key={href} href={href} aria-current={current ? "page" : undefined} className={buttonVariants({ variant: current ? "secondary" : "ghost" })}>{label}</Link>

@@ -9,7 +9,7 @@
   --primary: #171717; --primary-foreground: #fafafa; --secondary: #f2f2ef; --secondary-foreground: #171717;
   --muted: #f2f2ef; --muted-foreground: #62615c; --accent: #f2f2ef; --accent-foreground: #171717;
   --destructive: #c4262e; --border: #e4e3df; --input: #e4e3df; --ring: #8a8984; --radius: 0.625rem;
-  --s1: #2a78d6; --s2: #1baf7a; --s3: #eda100;
+  --s1: #2a78d6; --s2: #1baf7a; --s3: #eda100; --down: #e34948;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -18,7 +18,7 @@
     --primary: #eaeae7; --primary-foreground: #171717; --secondary: #2c2c2a; --secondary-foreground: #fff;
     --muted: #2c2c2a; --muted-foreground: #c3c2b7; --accent: #2c2c2a; --accent-foreground: #fff;
     --destructive: #ff6b6b; --border: #383835; --input: #4a4a46; --ring: #8a8984;
-    --s1: #3987e5; --s2: #199e70; --s3: #c98500;
+    --s1: #3987e5; --s2: #199e70; --s3: #c98500; --down: #e66767;
   }
 }
 
@@ -65,3 +65,18 @@
 .scroll td { text-align: right; }
 .scroll :is(th, td):first-child { text-align: left; }
 .striped tbody tr:nth-child(even) { background: var(--muted); }
+
+/* Area trends: heatmap cells and the method notes written by the analysis script. */
+.heat table { border-collapse: collapse; font-size: 13px; }
+.heat td:not(:first-child) { min-width: 22px; height: 18px; border: 1px solid var(--background); }
+.heat th, .heat td:first-child { padding: 0 2px; white-space: nowrap; }
+.heat-key i { display: inline-block; width: 14px; height: 12px; margin: 0 4px 0 14px; vertical-align: middle; }
+.heat-key i:first-child { margin-left: 0; }
+.notes { line-height: 1.6; }
+.notes :is(ul, ol) { padding-left: 1.25rem; }
+.notes ul { list-style: disc; }
+.notes ol { list-style: decimal; }
+.notes table { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.notes :is(th, td) { border-bottom: 1px solid var(--border); padding: 3px 10px; text-align: left; }
+.notes table { display: block; overflow-x: auto; }
+nav { flex-wrap: wrap; }
