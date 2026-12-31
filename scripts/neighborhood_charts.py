@@ -1,7 +1,8 @@
 """Neighborhood median sale price and year-over-year change, drawn from all market sales.
 
 Usage: <data_dir>/venv/Scripts/python.exe -I scripts/wicker_park_chart.py <data_dir>
-Needs duckdb and matplotlib. Writes public/wicker-park.png and lincoln-park.png for the Area trends page.
+Needs duckdb and matplotlib. Writes public/wicker-park.png and lincoln-park.png
+and south-loop.png for the Area trends page.
 Lincoln Park is the official community area. Wicker Park's boundary is the City of Chicago's neighborhood file, downloaded on each run.
 """
 import collections, json, pathlib, statistics, sys, urllib.request
@@ -12,6 +13,8 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter
 
 FIRST_YEAR = 2000
+MIN_SALES = 10   # a year with fewer sales of a type is left blank
+IDA_B_WELLS = 41.8757   # latitude of the street used as the South Loop's north edge
 repo = pathlib.Path(__file__).resolve().parents[1]
 db = duckdb.connect(str(pathlib.Path(sys.argv[1]) / "house.duckdb"), read_only=True)
 
@@ -41,7 +44,7 @@ def draw(area, file, selected):
         if selected(*where):
             prices[year, "all"].append(price)
             prices[year, kind].append(price)
-    median = {k: [statistics.median(prices[y, k]) for y in years] for k in ("all", "condo", "house")}
+    median = {k: [statistics.median(prices[y, k]) if len(prices[y, k]) >= MIN_SALES else float("nan") for y in years] for k in ("all", "condo", "house")}
 
     fig, (top, bottom) = plt.subplots(2, 1, figsize=(10, 7.5), sharex=True, gridspec_kw={"height_ratios": [2.2, 1]}, facecolor="#fcfcfb")
     for key, name, color in (("house", "Houses", "#eda100"), ("all", "All homes", "#2a78d6"), ("condo", "Condos", "#1baf7a")):
@@ -64,9 +67,15 @@ def draw(area, file, selected):
     bottom.set_xlim(FIRST_YEAR - 0.7, latest.year + 4.5)
     bottom.set_xticks(range(FIRST_YEAR, latest.year + 1, 2))
     plt.tight_layout()
+    for key in median:
+        print(" ", key, "years blank:", [y for y, v in zip(years, median[key]) if v != v],
+              "latest sales:", len(prices[years[-1], key]), "last 3:", median[key][-3:])
     (repo / "public").mkdir(exist_ok=True)
     plt.savefig(repo / "public" / file, dpi=130)
     print(area, years[-1], {k: v[-1] for k, v in median.items()}, "sales", len(prices[years[-1], "all"]))
 
 draw("Wicker Park", "wicker-park.png", lambda lat, lon, _: lat is not None and inside(lon, lat))
 draw("Lincoln Park", "lincoln-park.png", lambda lat, lon, community: community == "LINCOLN PARK")
+# The city file has no South Loop outline: Near South Side, plus the Loop south of Ida B. Wells Drive.
+draw("South Loop", "south-loop.png", lambda lat, lon, community: community == "NEAR SOUTH SIDE"
+     or (community == "LOOP" and lat is not None and lat < IDA_B_WELLS))
