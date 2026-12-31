@@ -24,6 +24,10 @@ export default function Areas() {
       <img src="/house/south-loop.png" width={1300} height={975} className="h-auto w-full rounded-lg border"
         alt="Line chart of South Loop median sale prices since 2000, with bars for the yearly change of all homes." />
       <p className="muted mt-2">Built the same way. The South Loop has no official outline, so this uses the Near South Side community area plus the part of the Loop south of Ida B. Wells Drive. Years with fewer than 10 sales of a type are left blank.</p>
+      <h2>West Loop median sale price</h2>
+      <img src="/house/west-loop.png" width={1300} height={975} className="h-auto w-full rounded-lg border"
+        alt="Line chart of West Loop median sale prices since 2000, with bars for the yearly change of all homes." />
+      <p className="muted mt-2">Built the same way, using the City of Chicago&apos;s West Loop neighborhood boundary. Years with fewer than 10 sales of a type are left blank.</p>
       {/* Written by scripts/analyze_trends.py, so the page and the method cannot drift apart. */}
       <div className="notes" dangerouslySetInnerHTML={{ __html: notes }} />
     </>

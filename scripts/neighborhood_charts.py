@@ -2,8 +2,8 @@
 
 Usage: <data_dir>/venv/Scripts/python.exe -I scripts/wicker_park_chart.py <data_dir>
 Needs duckdb and matplotlib. Writes public/wicker-park.png and lincoln-park.png
-and south-loop.png for the Area trends page.
-Lincoln Park is the official community area. Wicker Park's boundary is the City of Chicago's neighborhood file, downloaded on each run.
+south-loop.png and west-loop.png for the Area trends page.
+Lincoln Park is the official community area. Wicker Park's and West Loop's boundaries are the City of Chicago's neighborhood file, downloaded on each run.
 """
 import collections, json, pathlib, statistics, sys, urllib.request
 import duckdb
@@ -20,10 +20,9 @@ db = duckdb.connect(str(pathlib.Path(sys.argv[1]) / "house.duckdb"), read_only=T
 
 with urllib.request.urlopen("https://data.cityofchicago.org/resource/y6yq-dbs2.geojson?$limit=200", timeout=120) as r:
     features = json.load(r)["features"]
-geometry = next(f["geometry"] for f in features if f["properties"]["pri_neigh"] == "Wicker Park")
-polygons = geometry["coordinates"] if geometry["type"] == "MultiPolygon" else [geometry["coordinates"]]
-
-def inside(x, y):
+def inside(neighborhood, x, y):
+    geometry = next(f["geometry"] for f in features if f["properties"]["pri_neigh"] == neighborhood)
+    polygons = geometry["coordinates"] if geometry["type"] == "MultiPolygon" else [geometry["coordinates"]]
     hit = False
     for polygon in polygons:
         for ring in polygon:
@@ -74,7 +73,8 @@ def draw(area, file, selected):
     plt.savefig(repo / "public" / file, dpi=130)
     print(area, years[-1], {k: v[-1] for k, v in median.items()}, "sales", len(prices[years[-1], "all"]))
 
-draw("Wicker Park", "wicker-park.png", lambda lat, lon, _: lat is not None and inside(lon, lat))
+draw("Wicker Park", "wicker-park.png", lambda lat, lon, _: lat is not None and inside("Wicker Park", lon, lat))
+draw("West Loop", "west-loop.png", lambda lat, lon, _: lat is not None and inside("West Loop", lon, lat))
 draw("Lincoln Park", "lincoln-park.png", lambda lat, lon, community: community == "LINCOLN PARK")
 # The city file has no South Loop outline: Near South Side, plus the Loop south of Ida B. Wells Drive.
 draw("South Loop", "south-loop.png", lambda lat, lon, community: community == "NEAR SOUTH SIDE"
